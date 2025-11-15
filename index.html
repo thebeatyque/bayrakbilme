@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flag Runner 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: #000;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+        }
+
+        #ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #score {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 48px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.8);
+        }
+
+        #question {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 32px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.7);
+            padding: 20px 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        #question .country {
+            color: #ffd700;
+            font-size: 40px;
+        }
+
+        #question .color {
+            color: #ff69b4;
+            font-size: 40px;
+        }
+
+        #buttons {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            pointer-events: all;
+        }
+
+        .game-btn {
+            font-size: 28px;
+            padding: 20px 50px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            pointer-events: all;
+        }
+
+        #correctBtn {
+            background: #00ff00;
+            color: #000;
+        }
+
+        #wrongBtn {
+            background: #ff0000;
+            color: #fff;
+        }
+
+        .game-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .game-btn:active {
+            transform: scale(0.95);
+        }
+
+        #feedback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 72px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.9);
+        }
+
+        #feedback.correct {
+            color: #00ff00;
+            opacity: 1;
+        }
+
+        #feedback.wrong {
+            color: #ff0000;
+            opacity: 1;
+        }
+
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: all;
+        }
+
+        #startScreen h1 {
+            font-size: 64px;
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        #startScreen p {
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 40px;
+            text-align: center;
+            max-width: 600px;
+            padding: 0 20px;
+        }
+
+        #startBtn {
+            font-size: 32px;
+            padding: 20px 60px;
+            background: #fff;
+            color: #667eea;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            pointer-events: all;
+        }
+
+        #startBtn:hover {
+            transform: scale(1.05);
+        }
+
+        #startBtn:active {
+            transform: scale(0.95);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            #score {
+                font-size: 36px;
+                top: 20px;
+            }
+            #question {
+                font-size: 20px;
+                top: 80px;
+                padding: 15px 25px;
+            }
+            #question .country {
+                font-size: 26px;
+            }
+            #question .color {
+                font-size: 26px;
+            }
+            #feedback {
+                font-size: 48px;
+            }
+            #startScreen h1 {
+                font-size: 48px;
+            }
+            #startScreen p {
+                font-size: 18px;
+            }
+            #startBtn {
+                font-size: 24px;
+                padding: 15px 40px;
+            }
+            .game-btn {
+                font-size: 20px;
+                padding: 15px 35px;
+            }
+            #buttons {
+                gap: 15px;
+                bottom: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h1>🏃 Flag Runner 3D 🎨</h1>
+        <p>Önünüze gelen bayrakta belirtilen renk var mı? Hızlıca karar verin!</p>
+        <button id="startBtn">Başla!</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui">
+        <div id="score">0</div>
+        <div id="question">
+            <span class="country">Amerika</span> bayrağında <span class="color">Pembe</span> var mı?
+        </div>
+        <div id="feedback"></div>
+        <div id="buttons" class="hidden">
+            <button class="game-btn" id="wrongBtn">✗ HAYIR</button>
+            <button class="game-btn" id="correctBtn">✓ EVET</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Ülkeler, bayrakları ve renkleri (İsrail hariç)
+        const countries = [
+            { 
+                name: "Türkiye", 
+                flag: "https://flagcdn.com/w320/tr.png",
+                colors: ["kırmızı", "beyaz"]
+            },
+            { 
+                name: "Amerika", 
+                flag: "https://flagcdn.com/w320/us.png",
+                colors: ["kırmızı", "beyaz", "mavi"]
+            },
+            { 
+                name: "İngiltere", 
+                flag: "https://flagcdn.com/w320/gb.png",
+                colors: ["kırmızı", "beyaz", "mavi"]
+            },
+            { 
+                name: "Fransa", 
+                flag: "https://flagcdn.com/w320/fr.png",
+                colors: ["mavi", "beyaz", "kırmızı"]
+            },
+            { 
+                name: "Almanya", 
+                flag: "https://flagcdn.com/w320/de.png",
+                colors: ["siyah", "kırmızı", "sarı"]
+            },
+            { 
+                name: "İtalya", 
+                flag: "https://flagcdn.com/w320/it.png",
+                colors: ["yeşil", "beyaz", "kırmızı"]
+            },
+            { 
+                name: "İspanya", 
+                flag: "https://flagcdn.com/w320/es.png",
+                colors: ["kırmızı", "sarı"]
+            },
+            { 
+                name: "Japonya", 
+                flag: "https://flagcdn.com/w320/jp.png",
+                colors: ["beyaz", "kırmızı"]
+            },
+            { 
+                name: "Çin", 
+                flag: "https://flagcdn.com/w320/cn.png",
+                colors: ["kırmızı", "sarı"]
+            },
+            { 
+                name: "Brezilya", 
+                flag: "https://flagcdn.com/w320/br.png",
+                colors: ["yeşil", "sarı", "mavi", "beyaz"]
+            },
+            { 
+                name: "Arjantin", 
+                flag: "https://flagcdn.com/w320/ar.png",
+                colors: ["mavi", "beyaz", "sarı"]
+            },
+            { 
+                name: "Kanada", 
+                flag: "https://flagcdn.com/w320/ca.png",
+                colors: ["kırmızı", "beyaz"]
+            },
+            { 
+                name: "Avustralya", 
+                flag: "https://flagcdn.com/w320/au.png",
+                colors: ["mavi", "beyaz", "kırmızı"]
+            },
+            { 
+                name: "Meksika", 
+                flag: "https://flagcdn.com/w320/mx.png",
+                colors: ["yeşil", "beyaz", "kırmızı"]
+            },
+            { 
+                name: "Rusya", 
+                flag: "https://flagcdn.com/w320/ru.png",
+                colors: ["beyaz", "mavi", "kırmızı"]
+            },
+            { 
+                name: "Hindistan", 
+                flag: "https://flagcdn.com/w320/in.png",
+                colors: ["turuncu", "beyaz", "yeşil", "mavi"]
+            },
+            { 
+                name: "Güney Kore", 
+                flag: "https://flagcdn.com/w320/kr.png",
+                colors: ["beyaz", "kırmızı", "mavi", "siyah"]
+            },
+            { 
+                name: "Hollanda", 
+                flag: "https://flagcdn.com/w320/nl.png",
+                colors: ["kırmızı", "beyaz", "mavi"]
+            },
+            { 
+                name: "İsviçre", 
+                flag: "https://flagcdn.com/w320/ch.png",
+                colors: ["kırmızı", "beyaz"]
+            },
+            { 
+                name: "Yunanistan", 
+                flag: "https://flagcdn.com/w320/gr.png",
+                colors: ["mavi", "beyaz"]
+            }
+        ];
+
+        // Sorulabilecek tüm renkler
+        const allColors = [
+            "kırmızı", "mavi", "yeşil", "sarı", "beyaz", "siyah", 
+            "turuncu", "mor", "pembe", "kahverengi", "gri"
+        ];
+
+        // Oyun değişkenleri
+        let scene, camera, renderer;
+        let player, ground;
+        let score = 0;
+        let speed = 0.08; // Yavaşlatıldı
+        let currentCountry = null;
+        let askedColor = null;
+        let isCorrectAnswer = false;
+        let gameStarted = false;
+        let canAnswer = false;
+        let flagObject = null;
+        let usedCountries = [];
+        let stars = [];
+        let clouds = [];
+
+        // UI elementleri
+        const scoreEl = document.getElementById('score');
+        const questionEl = document.getElementById('question');
+        const feedbackEl = document.getElementById('feedback');
+        const startScreen = document.getElementById('startScreen');
+        const startBtn = document.getElementById('startBtn');
+        const buttonsDiv = document.getElementById('buttons');
+        const correctBtn = document.getElementById('correctBtn');
+        const wrongBtn = document.getElementById('wrongBtn');
+
+        // Oyun başlatma
+        startBtn.addEventListener('click', () => {
+            startScreen.classList.add('hidden');
+            buttonsDiv.classList.remove('hidden');
+            gameStarted = true;
+            spawnNewChallenge();
+        });
+
+        // Buton event listeners
+        correctBtn.addEventListener('click', () => checkAnswer(true));
+        wrongBtn.addEventListener('click', () => checkAnswer(false));
+
+        // Klavye desteği
+        window.addEventListener('keydown', (e) => {
+            if (!gameStarted || !canAnswer) return;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                checkAnswer(true);
+            } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                checkAnswer(false);
+            }
+        });
+
+        // Three.js sahne kurulumu
+        function init() {
+            // Sahne
+            scene = new THREE.Scene();
+            
+            // Güzel gradyan gökyüzü
+            const skyColor = new THREE.Color(0x87ceeb);
+            const horizonColor = new THREE.Color(0xffa07a);
+            scene.background = skyColor;
+            scene.fog = new THREE.Fog(horizonColor, 30, 100);
+
+            // Kamera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 4, -10);
+            camera.lookAt(0, 2, 5);
+
+            // Renderer
+            const canvas = document.getElementById('gameCanvas');
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+
+            // Işıklar
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffeaa7, 1);
+            dirLight.position.set(10, 20, 10);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const dirLight2 = new THREE.DirectionalLight(0x74b9ff, 0.4);
+            dirLight2.position.set(-10, 10, -10);
+            scene.add(dirLight2);
+
+            // Zemin - daha renkli
+            const groundGeometry = new THREE.PlaneGeometry(30, 200);
+            const groundMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x55efc4,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Yol çizgileri - daha parlak
+            for (let i = 0; i < 25; i++) {
+                const lineGeometry = new THREE.BoxGeometry(0.5, 0.1, 4);
+                const lineMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0xffffff,
+                    emissive: 0xffffff,
+                    emissiveIntensity: 0.3
+                });
+                const line = new THREE.Mesh(lineGeometry, lineMaterial);
+                line.position.set(0, 0.05, i * 8 - 50);
+                scene.add(line);
+            }
+
+            // Yıldızlar ekle
+            for (let i = 0; i < 100; i++) {
+                const starGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+                const starMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: Math.random() * 0.5 + 0.5
+                });
+                const star = new THREE.Mesh(starGeometry, starMaterial);
+                star.position.set(
+                    Math.random() * 60 - 30,
+                    Math.random() * 20 + 10,
+                    Math.random() * 100 - 50
+                );
+                scene.add(star);
+                stars.push(star);
+            }
+
+            // Bulutlar ekle
+            for (let i = 0; i < 10; i++) {
+                const cloudGroup = new THREE.Group();
+                for (let j = 0; j < 5; j++) {
+                    const cloudGeometry = new THREE.SphereGeometry(Math.random() * 2 + 1, 8, 8);
+                    const cloudMaterial = new THREE.MeshStandardMaterial({ 
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.7
+                    });
+                    const cloudPart = new THREE.Mesh(cloudGeometry, cloudMaterial);
+                    cloudPart.position.set(
+                        Math.random() * 4 - 2,
+                        Math.random() * 1,
+                        Math.random() * 4 - 2
+                    );
+                    cloudGroup.add(cloudPart);
+                }
+                cloudGroup.position.set(
+                    Math.random() * 40 - 20,
+                    Math.random() * 10 + 8,
+                    Math.random() * 60 + 10
+                );
+                scene.add(cloudGroup);
+                clouds.push(cloudGroup);
+            }
+
+            // Oyuncu - daha renkli
+            const playerGeometry = new THREE.BoxGeometry(1, 1.5, 1);
+            const playerMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xff6b6b,
+                emissive: 0xff6b6b,
+                emissiveIntensity: 0.3
+            });
+            player = new THREE.Mesh(playerGeometry, playerMaterial);
+            player.position.set(0, 0.75, -5);
+            player.castShadow = true;
+            scene.add(player);
+
+            // Event listeners
+            window.addEventListener('resize', onWindowResize);
+
+            animate();
+        }
+
+        // Yeni soru oluştur (tekrar etmeyen)
+        function spawnNewChallenge() {
+            // Önceki bayrağı temizle
+            if (flagObject) {
+                scene.remove(flagObject);
+            }
+
+            // Tüm ülkeler kullanıldıysa sıfırla
+            if (usedCountries.length >= countries.length) {
+                usedCountries = [];
+            }
+
+            // Kullanılmayan ülkelerden birini seç
+            let availableCountries = countries.filter(c => !usedCountries.includes(c));
+            currentCountry = availableCountries[Math.floor(Math.random() * availableCountries.length)];
+            usedCountries.push(currentCountry);
+            
+            // Rastgele renk seç
+            askedColor = allColors[Math.floor(Math.random() * allColors.length)];
+            
+            // Bu renk bu ülkenin bayrağında var mı kontrol et
+            isCorrectAnswer = currentCountry.colors.includes(askedColor);
+
+            // UI'ı güncelle
+            questionEl.innerHTML = `<span class="country">${currentCountry.name}</span> bayrağında <span class="color">${askedColor}</span> var mı?`;
+
+            // Bayrağı oluştur
+            createFlag(currentCountry, 0, 25);
+            
+            canAnswer = false;
+            setTimeout(() => {
+                canAnswer = true;
+            }, 800);
+        }
+
+        // Bayrak oluştur (direk olmadan sadece bayrak)
+        function createFlag(country, xPos, zPos) {
+            const group = new THREE.Group();
+
+            // Sadece bayrak - direk yok
+            const loader = new THREE.TextureLoader();
+            loader.load(country.flag, (texture) => {
+                const flagGeometry = new THREE.PlaneGeometry(5, 3.3);
+                const flagMaterial = new THREE.MeshStandardMaterial({ 
+                    map: texture, 
+                    side: THREE.DoubleSide,
+                    emissive: 0xffffff,
+                    emissiveIntensity: 0.1
+                });
+                const flag = new THREE.Mesh(flagGeometry, flagMaterial);
+                flag.position.set(0, 3, 0);
+                flag.castShadow = true;
+                group.add(flag);
+            });
+
+            group.position.set(xPos, 0, zPos);
+            scene.add(group);
+            flagObject = group;
+        }
+
+        // Cevap kontrolü
+        function checkAnswer(userSaysYes) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const isRight = userSaysYes === isCorrectAnswer;
+
+            if (isRight) {
+                // Doğru cevap
+                score += 10;
+                speed += 0.005;
+                showFeedback('✓ DOĞRU!', 'correct');
+            } else {
+                // Yanlış cevap
+                score = Math.max(0, score - 5);
+                speed = Math.max(0.06, speed - 0.003);
+                showFeedback('✗ YANLIŞ!', 'wrong');
+            }
+
+            scoreEl.textContent = score;
+
+            // Yeni soru spawn et
+            setTimeout(() => {
+                spawnNewChallenge();
+            }, 1200);
+        }
+
+        // Geri bildirim göster
+        function showFeedback(text, type) {
+            feedbackEl.textContent = text;
+            feedbackEl.className = type;
+            
+            setTimeout(() => {
+                feedbackEl.className = '';
+            }, 1000);
+        }
+
+        // Animasyon döngüsü
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameStarted && flagObject) {
+                // Bayrağı oyuncuya doğru hareket ettir
+                flagObject.position.z -= speed;
+
+                // Bayrağı geçtiyse yeni soru spawn et
+                if (flagObject.position.z < player.position.z - 8) {
+                    scene.remove(flagObject);
+                    spawnNewChallenge();
+                }
+
+                // Zemin hareketi
+                ground.position.z -= speed;
+                if (ground.position.z < -50) {
+                    ground.position.z = 0;
+                }
+
+                // Yıldızlar hafif parıldasın
+                stars.forEach(star => {
+                    star.material.opacity = 0.3 + Math.sin(Date.now() * 0.002 + star.position.x) * 0.3;
+                });
+
+                // Bulutlar yavaş hareket etsin
+                clouds.forEach(cloud => {
+                    cloud.position.z -= speed * 0.3;
+                    if (cloud.position.z < -20) {
+                        cloud.position.z = 80;
+                    }
+                });
+
+                // Oyuncu hafif zıplama animasyonu
+                player.position.y = 0.75 + Math.sin(Date.now() * 0.003) * 0.15;
+                player.rotation.y = Math.sin(Date.now() * 0.002) * 0.1;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Pencere yeniden boyutlandırma
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Oyunu başlat
+        init();
+    </script>
+</body>
+</html>
